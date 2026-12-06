@@ -130,28 +130,19 @@ class SdCardManager(private val context: Context) {
         return deletedCount
     }
 
-    fun launchFormatSdCard(activity: Activity, requestCode: Int = 1001) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            val storageManager = activity.getSystemService(Context.STORAGE_SERVICE) as StorageManager
-            val sdVolume = storageManager.storageVolumes.firstOrNull { it.isRemovable }
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && sdVolume != null) {
-                val formatIntent: Intent? = sdVolume.createFormatVolumeIntent()
-                if (formatIntent != null) {
-                    activity.startActivityForResult(formatIntent, requestCode)
-                    return
-                }
-            }
-        }
-
-        val settingsIntent = Intent(Settings.ACTION_MEMORY_CARD_SETTINGS).apply {
+    fun launchFormatSdCard(activity: Activity) {
+        val sdCardSettingsIntent = Intent(Settings.ACTION_MEMORY_CARD_SETTINGS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        if (settingsIntent.resolveActivity(activity.packageManager) != null) {
-            activity.startActivity(settingsIntent)
-        } else {
-            activity.startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
+        if (sdCardSettingsIntent.resolveActivity(activity.packageManager) != null) {
+            activity.startActivity(sdCardSettingsIntent)
+            return
         }
+
+        val storageSettingsIntent = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        activity.startActivity(storageSettingsIntent)
     }
 
     fun createPickFolderIntent(): Intent {
@@ -164,6 +155,7 @@ class SdCardManager(private val context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as StorageManager
                 val sdVolume = storageManager.storageVolumes.firstOrNull { it.isRemovable }
+                @Suppress("DEPRECATION")
                 sdVolume?.createOpenDocumentTreeIntent()?.extras?.getParcelable<Uri>(
                     DocumentsContract.EXTRA_INITIAL_URI
                 )?.let { initialUri ->
